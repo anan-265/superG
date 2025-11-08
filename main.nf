@@ -1,3 +1,5 @@
+nextflow.enable.dsl=2
+//Parameters declaration
 params.in = ''
 params.inputFolder = params.in
 params.out = ''
@@ -9,7 +11,10 @@ params.assembled=params.a
 params.mqc = false
 params.multiQC = params.mqc
 
+//Imports of processes
+include {singleQC} from './modules/qc.nf'
 
+//Workflow declaration
 workflow {
 
 }
