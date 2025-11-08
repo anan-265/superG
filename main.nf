@@ -1,4 +1,5 @@
 nextflow.enable.dsl=2
+
 //Parameters declaration
 params.in = ''
 params.inputFolder = params.in
@@ -16,5 +17,15 @@ include {singleQC} from './modules/qc.nf'
 
 //Workflow declaration
 workflow {
-
+    pairsR12 = channel.fromFilePairs("$params.inputFolder/*_{R1,R2}.fastq*")
+    pairsFR = channel.fromFilePairs("$params.inputFolder/*_{F,R}.fastq*")
+    pairs12 = channel.fromFilePairs("$params.inputFolder/*_{1,2}.fastq*")
+    pairs = pairsR12.mix(pairsFR).mix(pairs12)
+    pairs.view()
+    allFiles = channel.fromPath("${params.inputFolder}/*")
+    allFiles.view()
+    singles = allFiles.filter {file -> !file.name.matches(/.*(_R1|_R2|_F|_R|_1|_2)\.(fastq|fq).*/)}
+    singles = singles.filter {file -> file.name.matches(/.*(fastq|fq).*/)}
+    singles = singles.map {file -> [file.simpleName, [file]]}
+    singles.view()
 }
