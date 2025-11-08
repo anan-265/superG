@@ -5,7 +5,7 @@ params.in = ''
 params.inputFolder = params.in
 params.out = ''
 params.outputFolder = params.out
-params.t = '1'
+params.t = 1
 params.threads = params.t
 params.a = false
 params.assembled=params.a
@@ -28,4 +28,5 @@ workflow {
     singles = singles.filter {file -> file.name.matches(/.*(fastq|fq).*/)}
     singles = singles.map {file -> [file.simpleName, [file]]}
     singles.view()
+    SEQC = singleQC(singles,params.threads)
 }
