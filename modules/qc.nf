@@ -1,7 +1,7 @@
 nextflow.enable.dsl=2
 
 process singleQC {
-    publishDir "$params.outputFolder/qc/singleEnd/"
+    publishDir "$params.outputFolder/qc/singleEnd/", mode: 'copy'
     input:
     tuple val(id), path(reads)
     val threads
@@ -35,7 +35,7 @@ process singleQC {
 }
 
 process pairQC {
-    publishDir "$params.outputFolder/qc/pairEnd"
+    publishDir "$params.outputFolder/qc/pairEnd", mode: 'copy'
     input:
     tuple val(id), path(reads)
     val threads
@@ -83,7 +83,7 @@ process multiQC {
 
     conda "bioconda::multiqc"
 
-    publishDir "$params.outputFolder/multiQC/"
+    publishDir "$params.outputFolder/multiQC/", mode: 'copy'
     input:
     path(QC_zips)
     output:
