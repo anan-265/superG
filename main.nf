@@ -16,6 +16,7 @@ params.QCData = params.qc
 
 //Imports of processes
 include {singleQC} from './modules/qc.nf'
+include {pairQC} from './modules/qc.nf'
 
 //Workflow declaration
 workflow {
@@ -34,4 +35,12 @@ workflow {
     SEQC.qc_text.view { "QC text: $it" }
     SEQC.qc_zip.view { "QC zip: $it" }
     SEQC.qc_html.view { "QC html: $it" }
+    PEQC = pairQC(pairs,params.threads,params.multiQC,params.QCData)
+    PEQC.qc_textPE.view { "QC text: $it" }
+    PEQC.qc_zipPE.view { "QC zip: $it" }
+    PEQC.qc_htmlPE.view { "QC html: $it" }
+    qc_textPE = PEQC.qc_textPE.map {id, file1, file2 -> [id, [file1, file2]]}
+    qc_textPE.view()
+    qc_zipPE = PEQC.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
+    qc_zipPE.view()
 }
