@@ -27,6 +27,7 @@ workflow {
     pairsFR = channel.fromFilePairs("$params.inputFolder/*_{F,R}.fastq*")
     pairs12 = channel.fromFilePairs("$params.inputFolder/*_{1,2}.fastq*")
     pairs = pairsR12.mix(pairsFR).mix(pairs12)
+    def pairs_for_trimming = pairs
     // pairs.view()
 
     //Getting single ends
@@ -35,6 +36,7 @@ workflow {
     singles = allFiles.filter {file -> !file.name.matches(/.*(_R1|_R2|_F|_R|_1|_2)\.(fastq|fq).*/)}
     singles = singles.filter {file -> file.name.matches(/.*(fastq|fq).*/)}
     singles = singles.map {file -> [file.simpleName, [file]]}
+    def singles_for_trimming = singles
     // singles.view()
 
 
@@ -54,13 +56,23 @@ workflow {
     
     //Consolidation for multiQC-pretrimmed
     if (params.multiQC) {
-        se_pretrimmed_qc_zips = SEQC.qc_zip
+        se_pretrimmed_qc_zips = SEQC.qc_zip.map {id, zip -> zip}
         pe_pretrimmed_qc_zips = qc_zipPE.flatMap {id, files -> files}
         se_pretrimmed_qc_zips.mix(pe_pretrimmed_qc_zips).collect()
         .set { pretrimmed_zips }
 
         multiQC(pretrimmed_zips)
     }
-
-
+    ch_for_trim_se = singles_for_trimming.join(SEQC.qc_text).map { id, read_list, qc_file ->[ id, read_list[0], qc_file ]}
+    // ch_for_trim_se.view()
+    
+    ch_fo_trim_pe = pairs_for_trimming.join(PEQC.qc_textPE).map { tuple -> 
+        def id = tuple[0]
+        def reads = tuple[1]
+        def qc1 = tuple[2]
+        def qc2 = tuple[3]
+        [id, reads[0], reads[1], qc1, qc2]
+    }
+    //.map { id , reads, qc_file -> [id, reads[0], reads[1], qc_file[0], qc_file[1]]}
+    // ch_fo_trim_pe.view()
 }
