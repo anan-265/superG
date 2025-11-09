@@ -8,9 +8,9 @@ process singleQC {
     val multiQC
     val QCData
     output:
-    path "${id}.fastqc_data.txt", emit: qc_text
-    path "${id}_fastqc.zip", emit: qc_zip, optional: true
-    path "${id}.fastqc.html", emit: qc_html, optional: true
+    tuple val(id), path ("${id}.fastqc_data.txt"), emit: qc_text
+    tuple val(id), path ("${id}_fastqc.zip"), emit: qc_zip, optional: true
+    tuple val(id), path ("${id}.fastqc.html"), emit: qc_html, optional: true
     script:
     """
     fastqc ${reads[0]} -o ./ --threads $threads
