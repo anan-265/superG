@@ -11,6 +11,8 @@ params.a = false
 params.assembled=params.a
 params.mqc = false
 params.multiQC = params.mqc
+params.qc = 'none'
+params.QCData = params.qc
 
 //Imports of processes
 include {singleQC} from './modules/qc.nf'
@@ -21,12 +23,15 @@ workflow {
     pairsFR = channel.fromFilePairs("$params.inputFolder/*_{F,R}.fastq*")
     pairs12 = channel.fromFilePairs("$params.inputFolder/*_{1,2}.fastq*")
     pairs = pairsR12.mix(pairsFR).mix(pairs12)
-    pairs.view()
+    // pairs.view()
     allFiles = channel.fromPath("${params.inputFolder}/*")
-    allFiles.view()
+    // allFiles.view()
     singles = allFiles.filter {file -> !file.name.matches(/.*(_R1|_R2|_F|_R|_1|_2)\.(fastq|fq).*/)}
     singles = singles.filter {file -> file.name.matches(/.*(fastq|fq).*/)}
     singles = singles.map {file -> [file.simpleName, [file]]}
-    singles.view()
-    SEQC = singleQC(singles,params.threads)
+    // singles.view()
+    SEQC = singleQC(singles,params.threads,params.multiQC,params.QCData)
+    SEQC.qc_text.view { "QC text: $it" }
+    SEQC.qc_zip.view { "QC zip: $it" }
+    SEQC.qc_html.view { "QC html: $it" }
 }
