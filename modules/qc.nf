@@ -32,3 +32,19 @@ process singleQC {
     fi
     """
 }
+
+process pairQC {
+    publishDir "$params.outputFolder/qc/singleEnd"
+    input:
+    tuple val(id), path(reads)
+    val threads
+    val multiQC
+    val QCData
+    output:
+    tuple val(id), (path ("${id}.1.fastqc_data.txt"), path ("${id}.2.fastqc_data.txt")),emit: qc_textPE
+    tuple val(id), (path ("${id}.1.fastqc.zip"), path ("${id}.2.fastqc.zip")),emit: qc_zipPE, optional: true
+    tuple val(id), (path ("${id}.1.fastqc.html"), path ("${id}.2.fastqc.html")),emit: qc_htmlPE, optional: true
+    script:
+    """
+    
+}
