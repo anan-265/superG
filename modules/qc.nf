@@ -9,14 +9,15 @@ process singleQC {
     val QCData
     output:
     path "${id}.fastqc_data.txt", emit: qc_text
-    path "${id}.fastqc.zip", emit: qc_zip, optional: true
+    path "${id}_fastqc.zip", emit: qc_zip, optional: true
     path "${id}.fastqc.html", emit: qc_html, optional: true
     script:
     """
     fastqc ${reads[0]} -o ./ --threads $threads
     unzip -p ${id}_fastqc.zip "${id}_fastqc/fastqc_data.txt" > ${id}.fastqc_data.txt
     if [[ "${multiQC}" == "true" || "${QCData}" == "data" || "${QCData}" == "all" ]]; then
-        mv ${id}_fastqc.zip ${id}.fastqc.zip
+        #mv ${id}_fastqc.zip ${id}_fastqc.zip
+        echo "Keeping fastqc files"
     else
         rm ${id}_fastqc.zip
     fi
@@ -42,7 +43,7 @@ process pairQC {
     val QCData
     output:
     tuple val(id), path ("${id}.1.fastqc_data.txt"), path ("${id}.2.fastqc_data.txt"),emit: qc_textPE
-    tuple val(id), path ("${id}.1.fastqc.zip"), path ("${id}.2.fastqc.zip"),emit: qc_zipPE, optional: true
+    tuple val(id), path ("${id}.1_fastqc.zip"), path ("${id}.2_fastqc.zip"),emit: qc_zipPE, optional: true
     tuple val(id), path ("${id}.1.fastqc.html"), path ("${id}.2.fastqc.html"),emit: qc_htmlPE, optional: true
     script:
     """
@@ -56,8 +57,9 @@ process pairQC {
     unzip -p \${REVERSE}_fastqc.zip "\${REVERSE}_fastqc/fastqc_data.txt" > ${id}.2.fastqc_data.txt
 
     if [[ "${multiQC}" == "true" || "${QCData}" == "data" || "${QCData}" == "all" ]]; then
-        mv \${FORWARD}_fastqc.zip ${id}.1.fastqc.zip
-        mv \${REVERSE}_fastqc.zip ${id}.2.fastqc.zip
+        mv \${FORWARD}_fastqc.zip ${id}.1_fastqc.zip
+        mv \${REVERSE}_fastqc.zip ${id}.2_fastqc.zip
+        echo "Keeping fastqc files"
     else
         rm \${FORWARD}_fastqc.zip
         rm \${REVERSE}_fastqc.zip
@@ -74,5 +76,21 @@ process pairQC {
         rm \${FORWARD}_fastqc.html
         rm \${REVERSE}_fastqc.html
     fi
+    """
+}
+
+process multiQC {
+
+    conda "bioconda::multiqc"
+
+    publishDir "$params.outputFolder/multiQC/"
+    input:
+    path(QC_zips)
+    output:
+    path "*.html"
+    script:
+    """
+    ls
+    multiqc ./*zip
     """
 }
