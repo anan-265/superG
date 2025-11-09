@@ -34,17 +34,45 @@ process singleQC {
 }
 
 process pairQC {
-    publishDir "$params.outputFolder/qc/singleEnd"
+    publishDir "$params.outputFolder/qc/pairEnd"
     input:
     tuple val(id), path(reads)
     val threads
     val multiQC
     val QCData
     output:
-    tuple val(id), (path ("${id}.1.fastqc_data.txt"), path ("${id}.2.fastqc_data.txt")),emit: qc_textPE
-    tuple val(id), (path ("${id}.1.fastqc.zip"), path ("${id}.2.fastqc.zip")),emit: qc_zipPE, optional: true
-    tuple val(id), (path ("${id}.1.fastqc.html"), path ("${id}.2.fastqc.html")),emit: qc_htmlPE, optional: true
+    tuple val(id), path ("${id}.1.fastqc_data.txt"), path ("${id}.2.fastqc_data.txt"),emit: qc_textPE
+    tuple val(id), path ("${id}.1.fastqc.zip"), path ("${id}.2.fastqc.zip"),emit: qc_zipPE, optional: true
+    tuple val(id), path ("${id}.1.fastqc.html"), path ("${id}.2.fastqc.html"),emit: qc_htmlPE, optional: true
     script:
     """
+    FORWARD="${reads[0].simpleName}"
+    REVERSE="${reads[1].simpleName}"
     
+    fastqc ${reads[0]} -o ./ --threads $threads
+    unzip -p \${FORWARD}_fastqc.zip "\${FORWARD}_fastqc/fastqc_data.txt" > ${id}.1.fastqc_data.txt
+    
+    fastqc ${reads[1]} -o ./ --threads $threads
+    unzip -p \${REVERSE}_fastqc.zip "\${REVERSE}_fastqc/fastqc_data.txt" > ${id}.2.fastqc_data.txt
+
+    if [[ "${multiQC}" == "true" || "${QCData}" == "data" || "${QCData}" == "all" ]]; then
+        mv \${FORWARD}_fastqc.zip ${id}.1.fastqc.zip
+        mv \${REVERSE}_fastqc.zip ${id}.2.fastqc.zip
+    else
+        rm \${FORWARD}_fastqc.zip
+        rm \${REVERSE}_fastqc.zip
+    fi
+    if [[ "${QCData}" == "html" || "${QCData}" == "all" ]]; then
+        mv \${FORWARD}_fastqc.html ${id}.1.fastqc.html
+        mv \${REVERSE}_fastqc.html ${id}.2.fastqc.html
+    else
+        if [[ "${QCData}" == "none" ]]; then
+            echo "Deleting QC HTML Report"
+        else
+            echo "Warning: Invalid option: QCData= ${QCData}. Deleting HTML"
+        fi
+        rm \${FORWARD}_fastqc.html
+        rm \${REVERSE}_fastqc.html
+    fi
+    """
 }
