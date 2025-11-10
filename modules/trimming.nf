@@ -15,10 +15,10 @@ process seTrimming {
     echo "\$INPUT_QC"
 
     basic_stats() {
-    TOTAL_SEQUENCES=\$(awk '/Total Sequences/ {print \$3}' \$1)
-    TOTAL_BASES=\$(awk '/Total Bases/ {print \$3}' \$1)
-    SEQUENCE_LENGTH=\$(awk '/Sequence length/ {print \$3}' \$1)
-    GC_PERCENT=\$(awk '/%GC/ {print \$2}' \$1)
+    local TOTAL_SEQUENCES=\$(awk '/Total Sequences/ {print \$3}' \$1)
+    local TOTAL_BASES=\$(awk '/Total Bases/ {print \$3}' \$1)
+    local SEQUENCE_LENGTH=\$(awk '/Sequence length/ {print \$3}' \$1)
+    local GC_PERCENT=\$(awk '/%GC/ {print \$2}' \$1)
 
     echo "TOTAL_SEQUENCES=\$TOTAL_SEQUENCES"
     echo "TOTAL_BASES=\$TOTAL_BASES"
@@ -27,9 +27,38 @@ process seTrimming {
     }    
 
     per_base_sequence_quality() {
-    
+    awk '/>>Per base sequence quality/,/>>END_MODULE/' "\$1" | \\
+    tail -n +3 | \\
+    head -n -1 | \\
+    awk '
+    # This block runs for every line in the table
+    {
+        sum_mean += \$2
+        sum_median += \$3
+        sum_q1 += \$4
+        sum_q3 += \$5
+        sum_10th += \$6
+        sum_90th += \$7
+    }
+
+    END {
+        if (NR > 0) {
+            avg_mean = sum_mean / NR
+            avg_median = sum_median / NR
+            avg_q1 = sum_q1 / NR
+            avg_q3 = sum_q3 / NR
+            avg_10th = sum_10th / NR
+            avg_90th = sum_90th / NR
+            floor_avg_q1 = int(avg_q1)
+            
+            print avg_mean, avg_median, avg_q1, floor_avg_q1, avg_q3, avg_10th, avg_90th
+            }
+        }'
     }
 
     basic_stats "\${INPUT_QC}"
+
+    read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
+    #echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
     """
 }

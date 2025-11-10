@@ -18,6 +18,7 @@ params.QCData = params.qc
 include {singleQC} from './modules/qc.nf'
 include {pairQC} from './modules/qc.nf'
 include {multiQC} from './modules/qc.nf'
+include {seTrimming} from './modules/trimming.nf'
 
 //Workflow declaration
 workflow {
@@ -66,7 +67,7 @@ workflow {
     ch_for_trim_se = singles_for_trimming.join(SEQC.qc_text).map { id, read_list, qc_file ->[ id, read_list[0], qc_file ]}
     // ch_for_trim_se.view()
     
-    ch_fo_trim_pe = pairs_for_trimming.join(PEQC.qc_textPE).map { tuple -> 
+    ch_for_trim_pe = pairs_for_trimming.join(PEQC.qc_textPE).map { tuple -> 
         def id = tuple[0]
         def reads = tuple[1]
         def qc1 = tuple[2]
@@ -75,4 +76,6 @@ workflow {
     }
     //.map { id , reads, qc_file -> [id, reads[0], reads[1], qc_file[0], qc_file[1]]}
     // ch_fo_trim_pe.view()
+
+    seTrimming(ch_for_trim_se)
 }
