@@ -60,5 +60,28 @@ process seTrimming {
 
     read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
     #echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
+
+    per_sequence_quality_scores() {
+    awk '/>>Per sequence quality scores/,/>>END_MODULE/' "\$1" | \\
+    tail -n +3 | \\
+    head -n -1 | \\
+    awk '
+    {
+        sum_count += \$2
+        sum_wgt_qual += \$1 * \$2
+    }
+
+    END {
+        if (NR > 0) {
+            avg_count = sum_count / NR
+            avg_wgt_qual = sum_wgt_qual / sum_count
+            print avg_count, avg_wgt_qual
+            }
+        }'
+    }
+
+    read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
+    echo "\$AVG_COUNT \$AVG_WGT_QUAL"
+
     """
 }
