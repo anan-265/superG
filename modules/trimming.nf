@@ -8,7 +8,7 @@ process seTrimming {
     tuple val(id), path("${id}.trimmed.fastq.gz")
     script:
     """
-    #!/bin/bash -xue
+    #!/bin/bash -ue
     INPUT_READS="${reads}"
     echo "\$INPUT_READS"
     INPUT_QC="${qc_file}"
@@ -59,7 +59,7 @@ process seTrimming {
     basic_stats "\${INPUT_QC}"
 
     read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
-    #echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
+    echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
 
     per_sequence_quality_scores() {
     awk '/>>Per sequence quality scores/,/>>END_MODULE/' "\$1" | \\
@@ -83,5 +83,30 @@ process seTrimming {
     read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
     echo "\$AVG_COUNT \$AVG_WGT_QUAL"
 
+    per_base_sequence_content() {
+    awk '/>>Per base sequence content/,/>>END_MODULE/' "\$1" | \\
+    tail -n +3 | \\
+    head -n -1 | \\
+    awk '
+    {
+        deviation = sqrt((\$2 - 25) * (\$2 - 25) + (\$3 - 25) * (\$3 - 25) + (\$4 - 25) * (\$4 - 25) + (\$5 - 25) * (\$5 - 25))
+        print \$1"\\t"deviation"\\n"
+    }
+    ' 
+    }
+
+    echo "Declaration"
+    deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
+    #read -r -d '' deviation_table < <(per_base_sequence_content "\$INPUT_QC")
+    echo "dummy"
+    DEV_TABLE="\$(echo "\${deviation_table}" | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        upper_limit = a[n]
+        print upper_limit"\\t"\$2
+    }
+    ')"
+    
     """
 }
