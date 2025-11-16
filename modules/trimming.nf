@@ -150,54 +150,7 @@ process seTrimming {
     fi
     }
 
-    #Functions execution and metrics extraction
-
-    basic_stats "\${INPUT_QC}"
-
-    read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
-    echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
-
-    read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
-    echo "\$AVG_COUNT \$AVG_WGT_QUAL"
-
-    deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
-    DEV_TABLE="\$(echo "\${deviation_table}" | \\
-    awk '
-    {
-        n = split(\$1, a, "-")
-        upper_limit = a[n]
-        print upper_limit"\\t"\$2
-    }
-    ')"
-
-    N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
-    echo "\${N_THRESHOLD}"
-
-    DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
-    echo "\${DEDUP_FLAG}"
-
-    ADAPTER_FLAG="\$(get_adapter_trim_flag "\$INPUT_QC")"
-    echo "\${ADAPTER_FLAG}"
-
-    #Declaration of fastp parameters
-    QUAL_AND_MEAN="--M \${FLOOR_AVG_Q1} --q \${FLOOR_AVG_Q1}"
-
-    get_avg_qual_flag() {
-        local AVG_QUAL=\$1
-        local THRESHOLD=27
-        local FILTER_VALUE=20
-
-        local IS_HIGH_QUAL=\$(echo "\${AVG_QUAL} \${THRESHOLD}" | awk '\$1 > \$2 {print "true"}')
-
-        if [[ "\$IS_HIGH_QUAL" == "true" ]]; then
-            echo "--average_qual \${FILTER_VALUE}"
-        else
-            echo ""
-        fi
-    }
-
-    AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
-    echo "\${AVG_QUAL_FLAG}"
+    #Declaration of functions that determine parameters of fastp
 
     get_deviation_clip_length() {
 
@@ -250,9 +203,118 @@ process seTrimming {
             print last_bad_pos
         }'
     }
+
+    get_avg_qual_flag() {
+        local AVG_QUAL=\$1
+        local THRESHOLD=27
+        local FILTER_VALUE=20
+
+        local IS_HIGH_QUAL=\$(echo "\${AVG_QUAL} \${THRESHOLD}" | awk '\$1 > \$2 {print "true"}')
+
+        if [[ "\$IS_HIGH_QUAL" == "true" ]]; then
+            echo "--average_qual \${FILTER_VALUE}"
+        else
+            echo ""
+        fi
+    }
+
+    get_n_clip_length() {
+        local INPUT_FILE="\$1"
+        local N_THRESHOLD="\$2"
+        local CONSECUTIVE_STABLE=3
+
+        local N_COUNT_TABLE=\$( \\
+        awk '/>>Per base N content/,/>>END_MODULE/' "\$INPUT_FILE" | \\
+        tail -n +3 | \\
+        head -n -1 | \\
+        awk '{
+            n = split(\$1, a, "-");
+            start = a[1];
+            end = a[n];
+            for (i = start; i <= end; i++) {
+                print i"\\t"\$2;
+            }
+        }' \\
+    )
+
+    echo "\${N_COUNT_TABLE}" | awk -v T="\$N_THRESHOLD" -v M="\$CONSECUTIVE_STABLE" '
+    BEGIN {
+        stable_count = 0
+        L = 0
+        done = 0
+    }
+    {
+        if (\$2 > T) { 
+            stable_count = 0
+            L = \$1
+        } else {
+            stable_count++
+        }
+        
+        if (stable_count >= M) {
+            print L
+            done = 1
+            exit
+        }
+    }
+    END {
+        if (done == 0) {
+            print L
+        }
+    }'
+    }
+
+    #Functions execution and metrics extraction
+
+    basic_stats "\${INPUT_QC}"
+
+    read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
+    #echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
+
+    read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
+    #echo "\$AVG_COUNT \$AVG_WGT_QUAL"
+
+    deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
+    DEV_TABLE="\$(echo "\${deviation_table}" | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        upper_limit = a[n]
+        print upper_limit"\\t"\$2
+    }
+    ')"
+
+    N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
+    #echo "\${N_THRESHOLD}"
+
+    DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
+    #echo "\${DEDUP_FLAG}"
+
+    ADAPTER_FLAG="\$(get_adapter_trim_flag "\$INPUT_QC")"
+    #echo "\${ADAPTER_FLAG}"
+
+    #Declaration of fastp parameters
+    QUAL_AND_MEAN="--M \${FLOOR_AVG_Q1} --q \${FLOOR_AVG_Q1}"
+
+    AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
+    #echo "\${AVG_QUAL_FLAG}"
+
     CLIP_LENGTH_DEV=\$(get_deviation_clip_length "\${DEV_TABLE}")
     
-    echo "Data-driven 5' (Deviation) clip length: \${CLIP_LENGTH_DEV}"
+    #echo "Data-driven 5' (Deviation) clip length: \${CLIP_LENGTH_DEV}"
+
+    CLIP_LENGTH_N=\$(get_n_clip_length "\$INPUT_QC" "\${N_THRESHOLD}")
+    #echo "Data-driven 5' (N Content) clip length: \${CLIP_LENGTH_N}"
+    
+    MAX_CLIP=\$(echo "\${CLIP_LENGTH_DEV} \${CLIP_LENGTH_N}" | awk '\$1 > \$2 {print \$1} \$2 >= \$1 {print \$2}')
+    #echo "\${MAX_CLIP}"
+    L_clip="--trim_front1 \${MAX_CLIP}"
+    #echo "\${L_clip}"
+    
+    #fastp command construction
+    CMD="fastp -i \${INPUT_READS} \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip}"
+
+    echo "\${CMD}"
 
     """
 }
