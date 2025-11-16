@@ -294,7 +294,7 @@ process seTrimming {
     #echo "\${ADAPTER_FLAG}"
 
     #Declaration of fastp parameters
-    QUAL_AND_MEAN="--M \${FLOOR_AVG_Q1} --q \${FLOOR_AVG_Q1}"
+    QUAL_AND_MEAN="-M \${FLOOR_AVG_Q1} -q \${FLOOR_AVG_Q1}"
 
     AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
     #echo "\${AVG_QUAL_FLAG}"
@@ -312,9 +312,13 @@ process seTrimming {
     #echo "\${L_clip}"
     
     #fastp command construction
-    CMD="fastp -i \${INPUT_READS} \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip}"
+    CMD="fastp -i \${INPUT_READS} -o ${id}.trimmed.fastq.gz \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip}"
 
-    echo "\${CMD}"
+    echo "Running Command: \${CMD}"
+
+    \${CMD}
+
+    echo "Command complete"
 
     """
 }
