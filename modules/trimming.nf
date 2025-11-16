@@ -9,10 +9,14 @@ process seTrimming {
     script:
     """
     #!/bin/bash -ue
+
+    #Variable Declaration
     INPUT_READS="${reads}"
-    echo "\$INPUT_READS"
+    #echo "\$INPUT_READS"
     INPUT_QC="${qc_file}"
-    echo "\$INPUT_QC"
+    #echo "\$INPUT_QC"
+
+    #Functions Declaration
 
     basic_stats() {
     local TOTAL_SEQUENCES=\$(awk '/Total Sequences/ {print \$3}' \$1)
@@ -56,11 +60,6 @@ process seTrimming {
         }'
     }
 
-    basic_stats "\${INPUT_QC}"
-
-    read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
-    echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
-
     per_sequence_quality_scores() {
     awk '/>>Per sequence quality scores/,/>>END_MODULE/' "\$1" | \\
     tail -n +3 | \\
@@ -80,8 +79,6 @@ process seTrimming {
         }'
     }
 
-    read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
-    echo "\$AVG_COUNT \$AVG_WGT_QUAL"
 
     per_base_sequence_content() {
     awk '/>>Per base sequence content/,/>>END_MODULE/' "\$1" | \\
@@ -94,18 +91,6 @@ process seTrimming {
     }
     ' 
     }
-
-    deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
-    #read -r -d '' deviation_table < <(per_base_sequence_content "\$INPUT_QC")
-    echo "dummy"
-    DEV_TABLE="\$(echo "\${deviation_table}" | \\
-    awk '
-    {
-        n = split(\$1, a, "-")
-        upper_limit = a[n]
-        print upper_limit"\\t"\$2
-    }
-    ')"
 
     per_base_n_content() {
     awk '/>>Per base N content/,/>>END_MODULE/' "\$1" | \\
@@ -135,8 +120,6 @@ process seTrimming {
     }
     '
     }
-    N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
-    #echo "\${N_THRESHOLD}"
 
     get_duplication_flag() {
     local DUP_STATUS=\$( \
@@ -167,7 +150,34 @@ process seTrimming {
     fi
     }
 
+    #Functions execution and metrics extraction
+
+    basic_stats "\${INPUT_QC}"
+
+    read AVG_MEAN AVG_MEDIAN AVG_Q1 FLOOR_AVG_Q1 AVG_Q3 AVG_10P AVG_90P <<< \$(per_base_sequence_quality "\$INPUT_QC") 
+    echo "\$AVG_MEAN \$AVG_MEDIAN \$AVG_Q1 \$FLOOR_AVG_Q1 \$AVG_Q3 \$AVG_10P \$AVG_90P"
+
+    read AVG_COUNT AVG_WGT_QUAL <<< \$(per_sequence_quality_scores "\$INPUT_QC")
+    echo "\$AVG_COUNT \$AVG_WGT_QUAL"
+
+    deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
+    DEV_TABLE="\$(echo "\${deviation_table}" | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        upper_limit = a[n]
+        print upper_limit"\\t"\$2
+    }
+    ')"
+
+    N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
+    #echo "\${N_THRESHOLD}"
+
+    DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
+    echo "\${DEDUP_FLAG}"
+
     ADAPTER_FLAG="\$(get_adapter_trim_flag "\$INPUT_QC")"
     echo "\${ADAPTER_FLAG}"
+
     """
 }
