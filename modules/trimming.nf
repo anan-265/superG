@@ -95,7 +95,6 @@ process seTrimming {
     ' 
     }
 
-    echo "Declaration"
     deviation_table="\$(per_base_sequence_content "\$INPUT_QC")"
     #read -r -d '' deviation_table < <(per_base_sequence_content "\$INPUT_QC")
     echo "dummy"
@@ -107,6 +106,36 @@ process seTrimming {
         print upper_limit"\\t"\$2
     }
     ')"
-    
+
+    per_base_n_content() {
+    awk '/>>Per base N content/,/>>END_MODULE/' "\$1" | \\
+    tail -n +3 | \\
+    head -n -1 | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        start = a[1]
+        end = a[n]
+        for (i = start; i <= end; i++) {
+        print i"\\t"\$2
+            }
+    }
+    ' | \
+    sort -k 2,2n -k 1,1n | \
+    awk '
+    {
+        n_counts[NR] = \$2
+    }
+    END {
+    idx = int(NR * 0.95)
+    if (idx == 0) {
+            idx = 1
+        }
+    print n_counts[idx]
+    }
+    '
+    }
+    N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
+    #echo "\${N_THRESHOLD}"
     """
 }
