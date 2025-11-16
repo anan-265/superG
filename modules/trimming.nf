@@ -171,13 +171,88 @@ process seTrimming {
     ')"
 
     N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
-    #echo "\${N_THRESHOLD}"
+    echo "\${N_THRESHOLD}"
 
     DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
     echo "\${DEDUP_FLAG}"
 
     ADAPTER_FLAG="\$(get_adapter_trim_flag "\$INPUT_QC")"
     echo "\${ADAPTER_FLAG}"
+
+    #Declaration of fastp parameters
+    QUAL_AND_MEAN="--M \${FLOOR_AVG_Q1} --q \${FLOOR_AVG_Q1}"
+
+    get_avg_qual_flag() {
+        local AVG_QUAL=\$1
+        local THRESHOLD=27
+        local FILTER_VALUE=20
+
+        local IS_HIGH_QUAL=\$(echo "\${AVG_QUAL} \${THRESHOLD}" | awk '\$1 > \$2 {print "true"}')
+
+        if [[ "\$IS_HIGH_QUAL" == "true" ]]; then
+            echo "--average_qual \${FILTER_VALUE}"
+        else
+            echo ""
+        fi
+    }
+
+    AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
+    echo "\${AVG_QUAL_FLAG}"
+
+    get_deviation_clip_length() {
+
+        local DEV_TABLE="\$1"
+        local THRESHOLD=10
+        local WINDOW_SIZE=3
+        local CONSECUTIVE_STABLE=3
+
+        # T=10, w=3, m=3 windowed rule
+        echo "\${DEV_TABLE}" | awk -v T="\$THRESHOLD" -v W="\$WINDOW_SIZE" -v M="\$CONSECUTIVE_STABLE" '
+        {
+            D[\$1] = \$2
+            if (\$1 > max_pos) max_pos = \$1
+        }
+        END {
+            N = max_pos
+            
+            for (r = 1; r <= N - W - M + 2; r++) {
+                
+                all_windows_good = 1
+
+                for (m_idx = 0; m_idx < M; m_idx++) {                   
+                    i = r + m_idx
+                    
+                    window_sum = 0
+                    for (w_idx = 0; w_idx < W; w_idx++) {
+                        window_sum += D[i + w_idx]
+                    }
+                    window_mean = window_sum / W
+                    
+                    if (window_mean > T) {
+                        all_windows_good = 0
+                        break
+                    }
+                }
+                
+                if (all_windows_good == 1) {
+                    print r - 1
+                    exit
+                }
+            }
+            
+
+            last_bad_pos = 0
+            for (i = 1; i <= N; i++) {
+                if (D[i] > T) {
+                    last_bad_pos = i
+                }
+            }
+            print last_bad_pos
+        }'
+    }
+    CLIP_LENGTH_DEV=\$(get_deviation_clip_length "\${DEV_TABLE}")
+    
+    echo "Data-driven 5' (Deviation) clip length: \${CLIP_LENGTH_DEV}"
 
     """
 }
