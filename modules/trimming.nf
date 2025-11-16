@@ -137,5 +137,21 @@ process seTrimming {
     }
     N_THRESHOLD="\$(per_base_n_content "\$INPUT_QC")"
     #echo "\${N_THRESHOLD}"
+
+    get_duplication_flag() {
+    local DUP_STATUS=\$( \
+        awk '/^>>Sequence Duplication Levels/' "\$1" | \
+        awk '{print \$NF}' \
+    )
+    
+    if [[ "\${DUP_STATUS}" == "fail" ]]; then
+        echo "--dedup"
+    else
+        echo ""
+    fi
+    }
+
+    DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
+    echo "\${DEDUP_FLAG}"
     """
 }
