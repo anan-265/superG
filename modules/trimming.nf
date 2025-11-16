@@ -153,5 +153,21 @@ process seTrimming {
 
     DEDUP_FLAG="\$(get_duplication_flag "\$INPUT_QC")"
     echo "\${DEDUP_FLAG}"
+
+    get_adapter_trim_flag() {
+
+    local STATUS=\$( \
+    awk '/^>>Adapter Content/' "\$1" | \
+    awk '{print \$NF}' \
+    )
+    if [[ "\${STATUS}" == "pass" ]]; then
+    echo "--disable_adapter_trimming"
+    else
+    echo ""
+    fi
+    }
+
+    ADAPTER_FLAG="\$(get_adapter_trim_flag "\$INPUT_QC")"
+    echo "\${ADAPTER_FLAG}"
     """
 }
