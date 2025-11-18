@@ -315,7 +315,7 @@ process seTrimming {
     #echo "\${L_clip}"
     
     #fastp command construction
-    CMD="fastp -i \${INPUT_READS} -o ${id}.trimmed.fastq.gz \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip}"
+    CMD="fastp -i \${INPUT_READS} -o ${id}.trimmed.fastq.gz \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip} -w ${params.threads}"
 
     echo "Running Command: \${CMD}"
 
@@ -334,11 +334,11 @@ process peTrimming {
     val ampliconFlag
     
     output:
-    tuple val(id), path("${id}.trimmed_1.fastq.gz"), path("${id}.trimmed_2.fastq.gz")
+    tuple val(id), path("${id}.trimmed.1.fastq.gz"), path("${id}.trimmed.2.fastq.gz")
 
     script:
     """
-    #!/bin/bash -uxe
+    #!/bin/bash -ue
 
     #Variable Declaration
     INPUT_READS_1="${reads1}"
@@ -645,5 +645,82 @@ process peTrimming {
     ADAPTER_FLAG_2="\$(get_adapter_trim_flag "\$INPUT_QC_2")"
     echo "\${ADAPTER_FLAG_1}"
     echo "\${ADAPTER_FLAG_2}"
+
+    #Declaration of fastp parameters
+
+    #Finding minimum of FLOOR_AVG_Q1
+    if [ "\${FLOOR_AVG_Q1_1}" -lt "\${FLOOR_AVG_Q1_2}" ]; then
+        FLOOR_AVG_Q1="\${FLOOR_AVG_Q1_1}"
+    else
+        FLOOR_AVG_Q1="\${FLOOR_AVG_Q1_2}"
+    fi
+
+    #Capping FLOOR_AVG_Q1 to 30
+    if [ "\${FLOOR_AVG_Q1}" -gt 30 ]; then
+        echo "Q1 Floor (\${FLOOR_AVG_Q1}) exceeds fastp limit. Capping at 30."
+        FLOOR_AVG_Q1=30
+    fi
+    QUAL_AND_MEAN="--cut_right -M \${FLOOR_AVG_Q1} -q \${FLOOR_AVG_Q1}"
+
+    AVG_WGT_QUAL=\$(echo "\${AVG_WGT_QUAL_1} \${AVG_WGT_QUAL_2}" | awk '\$1 < \$2 {print \$1} \$2 <= \$1 {print \$2}')
+    AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
+    echo "\${AVG_QUAL_FLAG}"
+
+
+    CLIP_LENGTH_DEV_1=\$(get_deviation_clip_length "\${DEV_TABLE_1}")
+    
+    echo "Data-driven 5' (Deviation) clip length: \${CLIP_LENGTH_DEV_1}"
+
+    CLIP_LENGTH_N_1=\$(get_n_clip_length "\$INPUT_QC_1" "\${N_THRESHOLD_1}")
+    echo "Data-driven 5' (N Content) clip length: \${CLIP_LENGTH_N_1}"
+    
+    
+    L_clip_1="--trim_front1 \$(echo "\${CLIP_LENGTH_DEV_1} \${CLIP_LENGTH_N_1}" | awk '\$1 > \$2 {print \$1} \$2 >= \$1 {print \$2}')"
+    echo "\${L_clip_1}"
+
+    CLIP_LENGTH_DEV_2=\$(get_deviation_clip_length "\${DEV_TABLE_2}")
+    
+    echo "Data-driven 5' (Deviation) clip length: \${CLIP_LENGTH_DEV_2}"
+
+    CLIP_LENGTH_N_2=\$(get_n_clip_length "\$INPUT_QC_2" "\${N_THRESHOLD_2}")
+    echo "Data-driven 5' (N Content) clip length: \${CLIP_LENGTH_N_2}"
+    
+    
+    L_clip_2="--trim_front2 \$(echo "\${CLIP_LENGTH_DEV_2} \${CLIP_LENGTH_N_2}" | awk '\$1 > \$2 {print \$1} \$2 >= \$1 {print \$2}')"
+    echo "\${L_clip_2}"
+
+    if [[ "\${DEDUP_FLAG_1}" == "--dedup" || "\${DEDUP_FLAG_2}" == "--dedup" ]]; then
+        DEDUP_FLAG="--dedup"
+    else
+        DEDUP_FLAG=""
+    fi
+    echo "\${DEDUP_FLAG}"
+
+    if [[ "\${ADAPTER_FLAG_1}" == "--disable_adapter_trimming" && "\${ADAPTER_FLAG_2}" == "--disable_adapter_trimming" ]]; then
+        ADAPTER_FLAG="--disable_adapter_trimming"
+    else
+        ADAPTER_FLAG=""
+    fi
+    echo "\${ADAPTER_FLAG}"
+
+    # 5. FINAL EXECUTION
+
+    CMD="fastp --in1 \${INPUT_READS_1} --in2 \${INPUT_READS_2} \
+          --out1 ${id}.trimmed.1.fastq.gz --out2 ${id}.trimmed.2.fastq.gz \
+          -h ${id}.fastp_report.html -j ${id}.fastp_report.json \
+          \${DEDUP_FLAG} \
+          \${ADAPTER_FLAG} \
+          \${QUAL_AND_MEAN} \
+          \${AVG_QUAL_FLAG} \
+          \${L_clip_1} \${L_clip_2} -w ${params.threads}"
+
+    echo "Running fastp command:"
+    echo "\${CMD}"
+    
+    # Run it
+    \${CMD}
+
+    echo "Command complete"
+
     """
 }
