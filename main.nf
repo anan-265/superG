@@ -20,6 +20,7 @@ include {singleQC} from './modules/qc.nf'
 include {pairQC} from './modules/qc.nf'
 include {multiQC} from './modules/qc.nf'
 include {seTrimming} from './modules/trimming.nf'
+include {peTrimming} from './modules/trimming.nf'
 
 //Workflow declaration
 workflow {
@@ -79,4 +80,6 @@ workflow {
     // ch_fo_trim_pe.view()
 
     seTrimming(ch_for_trim_se, params.amplicon)
+    seTrimming(ch_for_trim_pe, params.amplicon)
+
 }
