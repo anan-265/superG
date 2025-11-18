@@ -328,3 +328,18 @@ process seTrimming {
 
     """
 }
+
+process peTrimming {
+    publishDir "$params.outputFolder/trimming/pe/"
+    
+    input:
+    tuple val(id), path(reads), path(qc_files)
+    val amplicon
+    
+    output:
+    tuple val(id), path("${id}.trimmed_1.fastq.gz"), path("${id}.trimmed_2.fastq.gz")
+
+    script:
+    """
+    """
+}
