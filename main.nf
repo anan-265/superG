@@ -14,6 +14,8 @@ params.multiQC = params.mqc
 params.qc = 'none'
 params.QCData = params.qc
 params.amplicon = false
+params.ref = ''
+params.reference = params.ref
 
 //Imports of processes
 include {singleQC} from './modules/qc.nf'
@@ -21,6 +23,7 @@ include {pairQC} from './modules/qc.nf'
 include {multiQC} from './modules/qc.nf'
 include {seTrimming} from './modules/trimming.nf'
 include {peTrimming} from './modules/trimming.nf'
+include {indexing} from './modules/alignment.nf'
 
 //Workflow declaration
 workflow {
@@ -90,4 +93,5 @@ workflow {
 
     // ch_for_alignment.view()
 
+    indexing(params.reference)
 }
