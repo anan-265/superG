@@ -4,6 +4,7 @@ process seTrimming {
     publishDir "$params.outputFolder/trimming/se/"
     input:
     tuple val(id), path(reads), path(qc_file)
+    val(ampliconFlag)
     output:
     tuple val(id), path("${id}.trimmed.fastq.gz")
     script:
@@ -126,8 +127,9 @@ process seTrimming {
         awk '/^>>Sequence Duplication Levels/' "\$1" | \
         awk '{print \$NF}' \
     )
-    
-    if [[ "\${DUP_STATUS}" == "fail" ]]; then
+    if [[ "${ampliconFlag}" == "true" ]]; then
+        echo "" 
+    elif [[ "\${DUP_STATUS}" == "fail" ]]; then
         echo "--dedup"
     else
         echo ""
@@ -294,7 +296,11 @@ process seTrimming {
     #echo "\${ADAPTER_FLAG}"
 
     #Declaration of fastp parameters
-    QUAL_AND_MEAN="-M \${FLOOR_AVG_Q1} -q \${FLOOR_AVG_Q1}"
+    if [ "\${FLOOR_AVG_Q1}" -gt 30 ]; then
+        echo "Q1 Floor (\${FLOOR_AVG_Q1}) exceeds fastp limit. Capping at 30."
+        FLOOR_AVG_Q1=30
+    fi
+    QUAL_AND_MEAN="--cut_right -M \${FLOOR_AVG_Q1} -q \${FLOOR_AVG_Q1}"
 
     AVG_QUAL_FLAG=\$(get_avg_qual_flag "\${AVG_WGT_QUAL}")
     #echo "\${AVG_QUAL_FLAG}"

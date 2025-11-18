@@ -13,6 +13,7 @@ params.mqc = false
 params.multiQC = params.mqc
 params.qc = 'none'
 params.QCData = params.qc
+params.amplicon = false
 
 //Imports of processes
 include {singleQC} from './modules/qc.nf'
@@ -77,5 +78,5 @@ workflow {
     //.map { id , reads, qc_file -> [id, reads[0], reads[1], qc_file[0], qc_file[1]]}
     // ch_fo_trim_pe.view()
 
-    seTrimming(ch_for_trim_se)
+    seTrimming(ch_for_trim_se, params.amplicon)
 }
