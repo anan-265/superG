@@ -24,6 +24,7 @@ include {multiQC} from './modules/qc.nf'
 include {seTrimming} from './modules/trimming.nf'
 include {peTrimming} from './modules/trimming.nf'
 include {indexing} from './modules/alignment.nf'
+include {alignment} from './modules/alignment.nf'
 
 //Workflow declaration
 workflow {
@@ -94,4 +95,6 @@ workflow {
     // ch_for_alignment.view()
 
     indexing(params.reference)
+
+    alignment(ch_for_alignment,indexing.out)
 }
