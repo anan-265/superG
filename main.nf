@@ -82,4 +82,12 @@ workflow {
     seTrimming(ch_for_trim_se, params.amplicon)
     peTrimming(ch_for_trim_pe, params.amplicon)
 
+    ch_aligned_se = seTrimming.out.map { id, file -> [ id, [file] ] }
+
+    ch_aligned_pe = peTrimming.out.map { id, f1, f2 -> [ id, [f1, f2] ] }
+
+    ch_for_alignment = ch_aligned_se.mix(ch_aligned_pe)
+
+    // ch_for_alignment.view()
+
 }

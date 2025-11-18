@@ -1,6 +1,9 @@
 nextflow.enable.dsl=2
 
 process seTrimming {
+
+    conda "bioconda::fastp"
+    
     publishDir "$params.outputFolder/trimming/se/"
     input:
     tuple val(id), path(reads), path(qc_file)
@@ -327,6 +330,9 @@ process seTrimming {
 }
 
 process peTrimming {
+
+    conda "bioconda::fastp"
+
     publishDir "$params.outputFolder/trimming/pe/"
     
     input:
