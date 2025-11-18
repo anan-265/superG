@@ -330,7 +330,7 @@ process peTrimming {
     publishDir "$params.outputFolder/trimming/pe/"
     
     input:
-    tuple val(id), path(reads), path(qc_files)
+    tuple val(id), path(reads1), path(reads2), path(qc_file1), path(qc_file2)
     val ampliconFlag
     
     output:
@@ -338,15 +338,15 @@ process peTrimming {
 
     script:
     """
-    #!/bin/bash -ue
+    #!/bin/bash -uxe
 
     #Variable Declaration
-    INPUT_READS_1="${reads[0]}"
-    INPUT_READS_2="${reads[1]}"
+    INPUT_READS_1="${reads1}"
+    INPUT_READS_2="${reads2}"
     echo "\$INPUT_READS_1"
     echo "\$INPUT_READS_2"
-    INPUT_QC_1="${qc_files[0]}"
-    INPUT_QC_2="${qc_files[0]}"
+    INPUT_QC_1="${qc_file1}"
+    INPUT_QC_2="${qc_file2}"
     echo "\$INPUT_QC_1"
     echo "\$INPUT_QC_2"
 
@@ -595,5 +595,55 @@ process peTrimming {
         }
     }'
     }
+
+    #Functions execution and metrics extraction
+
+    basic_stats "\${INPUT_QC_1}"
+    basic_stats "\${INPUT_QC_2}"
+
+    read AVG_MEAN_1 AVG_MEDIAN_1 AVG_Q1_1 FLOOR_AVG_Q1_1 AVG_Q3_1 AVG_10P_1 AVG_90P_1 <<< \$(per_base_sequence_quality "\$INPUT_QC_1") 
+    read AVG_MEAN_2 AVG_MEDIAN_2 AVG_Q1_2 FLOOR_AVG_Q1_2 AVG_Q3_2 AVG_10P_2 AVG_90P_2 <<< \$(per_base_sequence_quality "\$INPUT_QC_2") 
+    echo "\$AVG_MEAN_1 \$AVG_MEDIAN_1 \$AVG_Q1_1 \$FLOOR_AVG_Q1_1 \$AVG_Q3_1 \$AVG_10P_1 \$AVG_90P_1"
+    echo "\$AVG_MEAN_2 \$AVG_MEDIAN_2 \$AVG_Q1_2 \$FLOOR_AVG_Q1_2 \$AVG_Q3_2 \$AVG_10P_2 \$AVG_90P_2"
+
+    read AVG_COUNT_1 AVG_WGT_QUAL_1 <<< \$(per_sequence_quality_scores "\$INPUT_QC_1")
+    read AVG_COUNT_2 AVG_WGT_QUAL_2 <<< \$(per_sequence_quality_scores "\$INPUT_QC_2")
+    echo "\$AVG_COUNT_1 \$AVG_WGT_QUAL_1"
+    echo "\$AVG_COUNT_2 \$AVG_WGT_QUAL_2"
+
+    deviation_table_1="\$(per_base_sequence_content "\$INPUT_QC_1")"
+    DEV_TABLE_1="\$(echo "\${deviation_table_1}" | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        upper_limit = a[n]
+        print upper_limit"\\t"\$2
+    }
+    ')"
+
+    deviation_table_2="\$(per_base_sequence_content "\$INPUT_QC_2")"
+    DEV_TABLE_2="\$(echo "\${deviation_table_2}" | \\
+    awk '
+    {
+        n = split(\$1, a, "-")
+        upper_limit = a[n]
+        print upper_limit"\\t"\$2
+    }
+    ')"
+
+    N_THRESHOLD_1="\$(per_base_n_content "\$INPUT_QC_1")"
+    N_THRESHOLD_2="\$(per_base_n_content "\$INPUT_QC_2")"
+    echo "\${N_THRESHOLD_1}"
+    echo "\${N_THRESHOLD_2}"
+
+    DEDUP_FLAG_1="\$(get_duplication_flag "\$INPUT_QC_1")"
+    DEDUP_FLAG_2="\$(get_duplication_flag "\$INPUT_QC_2")"
+    echo "\${DEDUP_FLAG_1}"
+    echo "\${DEDUP_FLAG_2}"
+
+    ADAPTER_FLAG_1="\$(get_adapter_trim_flag "\$INPUT_QC_1")"
+    ADAPTER_FLAG_2="\$(get_adapter_trim_flag "\$INPUT_QC_2")"
+    echo "\${ADAPTER_FLAG_1}"
+    echo "\${ADAPTER_FLAG_2}"
     """
 }

@@ -80,6 +80,6 @@ workflow {
     // ch_fo_trim_pe.view()
 
     seTrimming(ch_for_trim_se, params.amplicon)
-    seTrimming(ch_for_trim_pe, params.amplicon)
+    peTrimming(ch_for_trim_pe, params.amplicon)
 
 }
