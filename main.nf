@@ -25,6 +25,7 @@ include {seTrimming} from './modules/trimming.nf'
 include {peTrimming} from './modules/trimming.nf'
 include {indexing} from './modules/alignment.nf'
 include {alignment} from './modules/alignment.nf'
+include {sort_bam} from './modules/alignment.nf'
 
 //Workflow declaration
 workflow {
@@ -97,4 +98,6 @@ workflow {
     indexing(params.reference)
 
     alignment(ch_for_alignment,indexing.out)
+
+    sort_bam(alignment.out)
 }

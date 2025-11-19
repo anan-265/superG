@@ -33,3 +33,22 @@ process alignment {
     samtools view -bS - > ${id}.bam
     """
 }
+
+process sort_bam {
+
+    conda "bioconda::samtools=1.16.1"
+
+    input:
+    tuple val(id), path(bam)
+    output:
+    tuple val(id), path("${id}.sorted.bam"), path("${id}.sorted.bam.bai")
+    path "${id}.stats.txt"
+    script:
+    """
+    samtools sort -@ ${params.threads} -o ${id}.sorted.bam ${bam}
+
+    samtools index ${id}.sorted.bam
+
+    samtools stats ${id}.sorted.bam > ${id}.stats.txt
+    """
+}
