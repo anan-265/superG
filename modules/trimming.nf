@@ -9,7 +9,7 @@ process seTrimming {
     tuple val(id), path(reads), path(qc_file)
     val(ampliconFlag)
     output:
-    tuple val(id), path("${id}.trimmed.fastq.gz")
+    tuple val(id), path("${id}_trimmed.fastq.gz")
     script:
     """
     #!/bin/bash -ue
@@ -318,7 +318,7 @@ process seTrimming {
     #echo "\${L_clip}"
     
     #fastp command construction
-    CMD="fastp -i \${INPUT_READS} -o ${id}.trimmed.fastq.gz \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip} -w ${params.threads}"
+    CMD="fastp -i \${INPUT_READS} -o ${id}_trimmed.fastq.gz \${DEDUP_FLAG} \${ADAPTER_FLAG} \${QUAL_AND_MEAN} \${AVG_QUAL_FLAG} \${L_clip} -w ${params.threads}"
 
     echo "Running Command: \${CMD}"
 
@@ -340,7 +340,7 @@ process peTrimming {
     val ampliconFlag
     
     output:
-    tuple val(id), path("${id}.trimmed.1.fastq.gz"), path("${id}.trimmed.2.fastq.gz")
+    tuple val(id), path("${id}_trimmed.1.fastq.gz"), path("${id}_trimmed.2.fastq.gz")
 
     script:
     """
@@ -712,7 +712,7 @@ process peTrimming {
     # 5. FINAL EXECUTION
 
     CMD="fastp --in1 \${INPUT_READS_1} --in2 \${INPUT_READS_2} \
-          --out1 ${id}.trimmed.1.fastq.gz --out2 ${id}.trimmed.2.fastq.gz \
+          --out1 ${id}_trimmed.1.fastq.gz --out2 ${id}_trimmed.2.fastq.gz \
           -h ${id}.fastp_report.html -j ${id}.fastp_report.json \
           \${DEDUP_FLAG} \
           \${ADAPTER_FLAG} \
