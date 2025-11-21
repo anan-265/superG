@@ -100,3 +100,37 @@ process multiQC {
     multiqc .
     """
 }
+
+
+workflow QC {
+
+    take:
+    singles
+    pairs
+    
+    main:
+    //Workflow starts
+    SEQC = singleQC(singles,params.threads,params.multiQC,params.QCData)
+    // SEQC.qc_text.view { "QC text: $it" }
+    // SEQC.qc_zip.view { "QC zip: $it" }
+    // SEQC.qc_html.view { "QC html: $it" }
+
+    qc_zip = SEQC.qc_zip
+    qc_text = SEQC.qc_text
+    PEQC = pairQC(pairs,params.threads,params.multiQC,params.QCData)
+    // PEQC.qc_textPE.view { "QC text: $it" }
+    // PEQC.qc_zipPE.view { "QC zip: $it" }
+    // PEQC.qc_htmlPE.view { "QC html: $it" }
+    qc_textPE = PEQC.qc_textPE.map {id, file1, file2 -> [id, [file1, file2]]}
+    // qc_textPE.view()
+    qc_zipPE = PEQC.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
+    // qc_zipPE.view()
+    
+    //Consolidation for multiQC-pretrimmed
+
+    emit:
+    qc_text
+    qc_textPE
+    qc_zip
+    qc_zipPE
+}

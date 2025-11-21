@@ -18,8 +18,8 @@ params.ref = ''
 params.reference = params.ref
 
 //Imports of processes
-include {singleQC} from './modules/qc.nf'
-include {pairQC} from './modules/qc.nf'
+// include {singleQC} from './modules/qc.nf'
+// include {pairQC} from './modules/qc.nf'
 include {multiQC} from './modules/qc.nf'
 include {seTrimming} from './modules/trimming.nf'
 include {peTrimming} from './modules/trimming.nf'
@@ -28,6 +28,8 @@ include {alignment} from './modules/alignment.nf'
 include {sort_bam} from './modules/alignment.nf'
 include {singleQC as singleQCTrimmed} from './modules/qc.nf'
 include {pairQC as pairQCTrimmed} from './modules/qc.nf'
+
+include {QC} from './modules/qc.nf'
 
 //Workflow declaration
 workflow {
@@ -49,31 +51,16 @@ workflow {
     def singles_for_trimming = singles
     // singles.view()
 
+    QC(singles,pairs)    
 
-    //Workflow starts
-    SEQC = singleQC(singles,params.threads,params.multiQC,params.QCData)
-    // SEQC.qc_text.view { "QC text: $it" }
-    // SEQC.qc_zip.view { "QC zip: $it" }
-    // SEQC.qc_html.view { "QC html: $it" }
-    PEQC = pairQC(pairs,params.threads,params.multiQC,params.QCData)
-    // PEQC.qc_textPE.view { "QC text: $it" }
-    // PEQC.qc_zipPE.view { "QC zip: $it" }
-    // PEQC.qc_htmlPE.view { "QC html: $it" }
-    qc_textPE = PEQC.qc_textPE.map {id, file1, file2 -> [id, [file1, file2]]}
-    // qc_textPE.view()
-    qc_zipPE = PEQC.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
-    // qc_zipPE.view()
-    
-    //Consolidation for multiQC-pretrimmed
-    
-    ch_for_trim_se = singles_for_trimming.join(SEQC.qc_text).map { id, read_list, qc_file ->[ id, read_list[0], qc_file ]}
+    ch_for_trim_se = singles_for_trimming.join(QC.out.qc_text).map { id, read_list, qc_file ->[ id, read_list[0], qc_file ]}
     // ch_for_trim_se.view()
     
-    ch_for_trim_pe = pairs_for_trimming.join(PEQC.qc_textPE).map { tuple -> 
+    ch_for_trim_pe = pairs_for_trimming.join(QC.out.qc_textPE).map { tuple -> 
         def id = tuple[0]
         def reads = tuple[1]
-        def qc1 = tuple[2]
-        def qc2 = tuple[3]
+        def qc1 = tuple[2][0]
+        def qc2 = tuple[2][1]
         [id, reads[0], reads[1], qc1, qc2]
     }
     //.map { id , reads, qc_file -> [id, reads[0], reads[1], qc_file[0], qc_file[1]]}
@@ -112,8 +99,8 @@ workflow {
 
 
     if (params.multiQC) {
-        se_pretrimmed_qc_zips = SEQC.qc_zip.map {id, zip -> zip}
-        pe_pretrimmed_qc_zips = qc_zipPE.flatMap {id, files -> files}
+        se_pretrimmed_qc_zips = QC.out.qc_zip.map {id, zip -> zip}
+        pe_pretrimmed_qc_zips = QC.out.qc_zipPE.flatMap {id, files -> files}
         se_pretrimmed_qc_zips.mix(pe_pretrimmed_qc_zips).collect()
         .set { pretrimmed_zips }
 
