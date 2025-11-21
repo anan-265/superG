@@ -730,3 +730,27 @@ process peTrimming {
 
     """
 }
+
+workflow trimming {
+    take:
+    ch_for_trim_se
+    ch_for_trim_pe
+    main:
+    seTrimming(ch_for_trim_se, params.amplicon)
+    peTrimming(ch_for_trim_pe, params.amplicon)
+
+    ch_se_trimmed_for_qc = seTrimming.out.map { id, file -> [ "${id}_trimmed", [file] ]}
+
+    ch_pe_trimmed_for_qc = peTrimming.out.map { id, r1, r2 -> [ "${id}_trimmed", [r1, r2] ] }
+
+    ch_aligned_se = seTrimming.out.map { id, file -> [ id, [file] ] }
+
+    ch_aligned_pe = peTrimming.out.map { id, f1, f2 -> [ id, [f1, f2] ] }
+
+    ch_for_alignment = ch_aligned_se.mix(ch_aligned_pe)
+    emit:
+    ch_for_alignment
+    ch_se_trimmed_for_qc
+    ch_pe_trimmed_for_qc
+
+}
