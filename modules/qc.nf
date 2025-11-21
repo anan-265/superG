@@ -85,12 +85,12 @@ process multiQC {
 
     publishDir "$params.outputFolder/multiQC/", mode: 'copy'
     input:
-    path(QC_zips)
+    path(QC)
     output:
     path "*.html"
     script:
     """
     ls
-    multiqc ./*zip
+    multiqc .
     """
 }
