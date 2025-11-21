@@ -77,12 +77,11 @@ workflow {
 
     ALIGN = align(TRIM.ch_for_alignment)
 
+    //Calling the post trimming QC workflow
 
+    QCTRIMMED = trimmedQC(TRIM.ch_se_trimmed_for_qc, TRIM.ch_pe_trimmed_for_qc)
 
-
-    SEQCTrimmed = singleQCTrimmed(TRIM.ch_se_trimmed_for_qc,params.threads,params.multiQC,params.QCData)
-    PEQCTrimmed = pairQCTrimmed(TRIM.ch_pe_trimmed_for_qc,params.threads,params.multiQC,params.QCData)
-    qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
+    // qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
 
 
     if (params.multiQC) {
@@ -91,8 +90,8 @@ workflow {
         se_pretrimmed_qc_zips.mix(pe_pretrimmed_qc_zips).collect()
         .set { pretrimmed_zips }
 
-        se_trimmed_qc_zips = SEQCTrimmed.qc_zip.map {id, zip -> zip}
-        pe_trimmed_qc_zips = qc_zipPETrimmed.flatMap {id, files -> files}
+        se_trimmed_qc_zips = QCTRIMMED.qc_zip.map {id, zip -> zip}
+        pe_trimmed_qc_zips = QCTRIMMED.qc_zipPE.flatMap {id, files -> files}
         se_trimmed_qc_zips.mix(pe_trimmed_qc_zips).collect()
         .set { trimmed_zips }
 
