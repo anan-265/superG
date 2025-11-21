@@ -1,6 +1,9 @@
 nextflow.enable.dsl=2
 
 process singleQC {
+    
+    conda "bioconda::fastqc"
+    
     publishDir "$params.outputFolder/qc/singleEnd/", mode: 'copy'
     input:
     tuple val(id), path(reads)
@@ -35,6 +38,9 @@ process singleQC {
 }
 
 process pairQC {
+    
+    conda "bioconda::fastqc"
+
     publishDir "$params.outputFolder/qc/pairEnd", mode: 'copy'
     input:
     tuple val(id), path(reads)
