@@ -340,7 +340,7 @@ process peTrimming {
     val ampliconFlag
     
     output:
-    tuple val(id), path("${id}_trimmed.1.fastq.gz"), path("${id}_trimmed.2.fastq.gz")
+    tuple val(id), path("${id}_trimmed_1.fastq.gz"), path("${id}_trimmed_2.fastq.gz")
 
     script:
     """
@@ -712,7 +712,7 @@ process peTrimming {
     # 5. FINAL EXECUTION
 
     CMD="fastp --in1 \${INPUT_READS_1} --in2 \${INPUT_READS_2} \
-          --out1 ${id}_trimmed.1.fastq.gz --out2 ${id}_trimmed.2.fastq.gz \
+          --out1 ${id}_trimmed_1.fastq.gz --out2 ${id}_trimmed_2.fastq.gz \
           -h ${id}.fastp_report.html -j ${id}.fastp_report.json \
           \${DEDUP_FLAG} \
           \${ADAPTER_FLAG} \
