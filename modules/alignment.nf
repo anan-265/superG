@@ -52,3 +52,18 @@ process sort_bam {
     samtools stats ${id}.sorted.bam > ${id}.stats.txt
     """
 }
+
+workflow align {
+    take:
+    ch_for_alignment
+    main:
+    indexing(params.reference)
+
+    alignment(ch_for_alignment,indexing.out)
+
+    sortedCh = sort_bam(alignment.out)
+    
+    alignmentStats = sortedCh.align_stats
+    emit: 
+    alignmentStats
+}

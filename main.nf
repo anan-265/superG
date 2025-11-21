@@ -23,15 +23,16 @@ params.reference = params.ref
 include {multiQC} from './modules/qc.nf'
 // include {seTrimming} from './modules/trimming.nf'
 // include {peTrimming} from './modules/trimming.nf'
-include {indexing} from './modules/alignment.nf'
-include {alignment} from './modules/alignment.nf'
-include {sort_bam} from './modules/alignment.nf'
+// include {indexing} from './modules/alignment.nf'
+// include {alignment} from './modules/alignment.nf'
+// include {sort_bam} from './modules/alignment.nf'
 include {singleQC as singleQCTrimmed} from './modules/qc.nf'
 include {pairQC as pairQCTrimmed} from './modules/qc.nf'
 
 include {QC as rawQC} from './modules/qc.nf'
 include {QC as trimmedQC} from './modules/qc.nf'
 include {trimming} from './modules/trimming.nf'
+include {align} from './modules/alignment.nf'
 
 //Workflow declaration
 workflow {
@@ -72,14 +73,9 @@ workflow {
 
     TRIM = trimming(ch_for_trim_se, ch_for_trim_pe)
 
-    indexing(params.reference)
+    //Calling the alignment workflow
 
-    alignment(TRIM.ch_for_alignment,indexing.out)
-
-
-    sortedCh = sort_bam(alignment.out)
-    
-    alignmentStats = sortedCh.align_stats
+    ALIGN = align(TRIM.ch_for_alignment)
 
 
 
@@ -101,7 +97,7 @@ workflow {
         .set { trimmed_zips }
 
         allZips = pretrimmed_zips.mix(trimmed_zips)
-        allQC = allZips.mix(alignmentStats).collect()
+        allQC = allZips.mix(ALIGN.alignmentStats).collect()
 
         multiQC(allQC)
     }
