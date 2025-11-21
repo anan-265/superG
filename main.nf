@@ -26,6 +26,8 @@ include {peTrimming} from './modules/trimming.nf'
 include {indexing} from './modules/alignment.nf'
 include {alignment} from './modules/alignment.nf'
 include {sort_bam} from './modules/alignment.nf'
+include {singleQC as singleQCTrimmed} from './modules/qc.nf'
+include {pairQC as pairQCTrimmed} from './modules/qc.nf'
 
 //Workflow declaration
 workflow {
@@ -36,7 +38,7 @@ workflow {
     pairs12 = channel.fromFilePairs("$params.inputFolder/*_{1,2}.fastq*")
     pairs = pairsR12.mix(pairsFR).mix(pairs12)
     def pairs_for_trimming = pairs
-    // pairs.view()
+    pairs.view()
 
     //Getting single ends
     allFiles = channel.fromPath("${params.inputFolder}/*")
@@ -63,14 +65,7 @@ workflow {
     // qc_zipPE.view()
     
     //Consolidation for multiQC-pretrimmed
-    if (params.multiQC) {
-        se_pretrimmed_qc_zips = SEQC.qc_zip.map {id, zip -> zip}
-        pe_pretrimmed_qc_zips = qc_zipPE.flatMap {id, files -> files}
-        se_pretrimmed_qc_zips.mix(pe_pretrimmed_qc_zips).collect()
-        .set { pretrimmed_zips }
-
-        multiQC(pretrimmed_zips)
-    }
+    
     ch_for_trim_se = singles_for_trimming.join(SEQC.qc_text).map { id, read_list, qc_file ->[ id, read_list[0], qc_file ]}
     // ch_for_trim_se.view()
     
@@ -99,5 +94,38 @@ workflow {
 
     alignment(ch_for_alignment,indexing.out)
 
-    sort_bam(alignment.out)
+
+    sortedCh = sort_bam(alignment.out)
+    
+    alignmentStats = sortedCh.align_stats
+
+    ch_se_trimmed_for_qc = seTrimming.out.map { id, file -> [ "${id}_trimmed", [file] ]}
+
+    ch_pe_trimmed_for_qc = peTrimming.out.map { id, r1, r2 -> [ "${id}_trimmed", [r1, r2] ] }
+
+    // ch_se_trimmed_for_qc.view()
+    ch_pe_trimmed_for_qc.view()
+
+    SEQCTrimmed = singleQCTrimmed(ch_se_trimmed_for_qc,params.threads,params.multiQC,params.QCData)
+    PEQCTrimmed = pairQCTrimmed(ch_pe_trimmed_for_qc,params.threads,params.multiQC,params.QCData)
+    qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
+
+
+    if (params.multiQC) {
+        se_pretrimmed_qc_zips = SEQC.qc_zip.map {id, zip -> zip}
+        pe_pretrimmed_qc_zips = qc_zipPE.flatMap {id, files -> files}
+        se_pretrimmed_qc_zips.mix(pe_pretrimmed_qc_zips).collect()
+        .set { pretrimmed_zips }
+
+        se_trimmed_qc_zips = SEQCTrimmed.qc_zip.map {id, zip -> zip}
+        pe_trimmed_qc_zips = qc_zipPETrimmed.flatMap {id, files -> files}
+        se_trimmed_qc_zips.mix(pe_trimmed_qc_zips).collect()
+        .set { trimmed_zips }
+
+        allZips = pretrimmed_zips.mix(trimmed_zips)
+        allQC = allZips.mix(alignmentStats).collect()
+
+        multiQC(allQC)
+    }
+
 }
