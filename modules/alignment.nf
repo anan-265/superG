@@ -41,8 +41,8 @@ process sort_bam {
     input:
     tuple val(id), path(bam)
     output:
-    tuple val(id), path("${id}.sorted.bam"), path("${id}.sorted.bam.bai")
-    path "${id}.stats.txt"
+    tuple val(id), path("${id}.sorted.bam"), path("${id}.sorted.bam.bai"), emit: align_sorted
+    path "${id}.stats.txt", emit: align_stats
     script:
     """
     samtools sort -@ ${params.threads} -o ${id}.sorted.bam ${bam}
