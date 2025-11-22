@@ -18,6 +18,7 @@ params.ref = ''
 params.reference = params.ref
 params.p = 2
 params.ploidy = params.p
+params.platform = 'ILLUMINA'
 
 //Imports of processes
 include {multiQC} from './modules/qc.nf'
@@ -77,7 +78,7 @@ workflow {
     // qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
     //Variant Calling
 
-    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx)
+    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict)
 
     if (params.multiQC) {
         se_pretrimmed_qc_zips = PRETRIMQC.qc_zip.map {id, zip -> zip}
