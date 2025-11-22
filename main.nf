@@ -19,14 +19,17 @@ params.reference = params.ref
 params.p = 2
 params.ploidy = params.p
 params.platform = 'ILLUMINA'
+params.s = ''
+params.species = params.s
 
-//Imports of processes
+//Imports of workflows
 include {multiQC} from './modules/qc.nf'
 include {QC as rawQC} from './modules/qc.nf'
 include {QC as trimmedQC} from './modules/qc.nf'
 include {trimming} from './modules/trimming.nf'
 include {align} from './modules/alignment.nf'
 include {variant_calling} from './modules/snp.nf'
+include {get_species} from './modules/reference.nf'
 
 //Workflow declaration
 workflow {
@@ -46,8 +49,11 @@ workflow {
     singles = singles.filter {file -> file.name.matches(/.*(fastq|fq).*/)}
     singles = singles.map {file -> [file.simpleName, [file]]}
     def singles_for_trimming = singles
-    // singles.view()
-
+    
+    REFERENCE = get_species()
+    refSeq = REFERENCE.ref_seq
+    refGTF = REFERENCE.ref_gtf
+    
     //QC before Trimming
     PRETRIMQC = rawQC(singles,pairs)    
     
@@ -69,7 +75,7 @@ workflow {
 
     //Calling the alignment workflow
 
-    ALIGN = align(TRIM.ch_for_alignment)
+    ALIGN = align(refSeq,TRIM.ch_for_alignment)
 
     //Calling the post trimming QC workflow
 
