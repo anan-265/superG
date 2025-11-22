@@ -1,14 +1,16 @@
 nextflow.enable.dsl=2
 
 process indexing {
-    conda "bioconda::bwa-mem2=2.2.1"
+    conda "bioconda::bwa-mem2=2.2.1 bioconda::samtools=1.16.1"
     input:
     path(reference)
     output:
-    tuple path (reference), path ("*.{0123,amb,ann,bwt.2bit.64,pac}")
+    tuple path (reference), path ("*.{0123,amb,ann,bwt.2bit.64,pac}"), emit:align_index
+    tuple path(reference), path("*fai"), emit: samtools_faidx
     script:
     """
     bwa-mem2 index ${reference}
+    samtools faidx ${reference}
     """
 }
 
@@ -57,13 +59,19 @@ workflow align {
     take:
     ch_for_alignment
     main:
-    indexing(params.reference)
+    INDEX = indexing(params.reference)
+    align_index = INDEX.align_index
+    samtools_faidx = INDEX.samtools_faidx
 
-    alignment(ch_for_alignment,indexing.out)
+
+    alignment(ch_for_alignment,align_index)
 
     sortedCh = sort_bam(alignment.out)
     
     alignmentStats = sortedCh.align_stats
+    align_sorted = sortedCh.align_sorted
     emit: 
     alignmentStats
+    samtools_faidx
+    align_sorted
 }
