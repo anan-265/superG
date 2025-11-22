@@ -61,9 +61,10 @@ process sort_bam {
 
 workflow align {
     take:
+    refSeq
     ch_for_alignment
     main:
-    INDEX = indexing(params.reference)
+    INDEX = indexing(refSeq)
     align_index = INDEX.align_index
     samtools_faidx = INDEX.samtools_faidx
     picard_dict = INDEX.picard_dict
