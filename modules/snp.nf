@@ -46,6 +46,29 @@ process mutect2 {
 
 }
 
+process lofreq {
+    publishDir "$params.outputFolder/variants/somatic_microbe"
+
+    conda "bioconda::lofreq=2.1.5"
+
+    input:
+    tuple val(id), path(bam), path(bai)
+    tuple path(ref), path(faidx)
+    path(picard_dict)
+
+    output:
+    tuple val(id), path("${id}.vcf"), emit: vcf
+
+    script:
+    """
+    lofreq call-parallel \
+        --pp-threads ${params.threads} \
+        -f ${ref} \
+        -o ${id}.vcf \
+        ${bam}
+    """
+}
+
 workflow variant_calling {
     take:
     ch_bams
@@ -54,7 +77,8 @@ workflow variant_calling {
 
     main:
     // VCF = freebayes(ch_bams, ch_faidx)
-    VCF = mutect2(ch_bams, ch_faidx, ch_picard_dict)
+    // VCF = mutect2(ch_bams, ch_faidx, ch_picard_dict)
+    VCF = lofreq(ch_bams, ch_faidx, ch_picard_dict)
 
     emit:
     vcf = VCF.vcf
