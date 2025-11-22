@@ -7,7 +7,7 @@ process indexing {
     output:
     tuple path (reference), path ("*.{0123,amb,ann,bwt.2bit.64,pac}"), emit:align_index
     tuple path(reference), path("*fai"), emit: samtools_faidx
-    tuple path(reference), path("${reference.baseName}.dict"), emit: picard_dict
+    path("${reference.baseName}.dict"), emit: picard_dict
     script:
     """
     bwa-mem2 index ${reference}
@@ -29,9 +29,11 @@ process alignment {
 
     script:
     """
-    
+    RG="@RG\\tID:${id}\\tSM:${id}\\tPL:${params.platform}"
+
     bwa-mem2 mem \
         -t ${params.threads} \
+        -R "\${RG}" \
         ${ref} \
         ${reads} | \
     samtools view -bS - > ${id}.bam
