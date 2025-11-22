@@ -16,23 +16,16 @@ params.QCData = params.qc
 params.amplicon = false
 params.ref = ''
 params.reference = params.ref
+params.p = 2
+params.ploidy = params.p
 
 //Imports of processes
-// include {singleQC} from './modules/qc.nf'
-// include {pairQC} from './modules/qc.nf'
 include {multiQC} from './modules/qc.nf'
-// include {seTrimming} from './modules/trimming.nf'
-// include {peTrimming} from './modules/trimming.nf'
-// include {indexing} from './modules/alignment.nf'
-// include {alignment} from './modules/alignment.nf'
-// include {sort_bam} from './modules/alignment.nf'
-include {singleQC as singleQCTrimmed} from './modules/qc.nf'
-include {pairQC as pairQCTrimmed} from './modules/qc.nf'
-
 include {QC as rawQC} from './modules/qc.nf'
 include {QC as trimmedQC} from './modules/qc.nf'
 include {trimming} from './modules/trimming.nf'
 include {align} from './modules/alignment.nf'
+include {variant_calling} from './modules/snp.nf'
 
 //Workflow declaration
 workflow {
@@ -82,7 +75,9 @@ workflow {
     QCTRIMMED = trimmedQC(TRIM.ch_se_trimmed_for_qc, TRIM.ch_pe_trimmed_for_qc)
 
     // qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
+    //Variant Calling
 
+    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx)
 
     if (params.multiQC) {
         se_pretrimmed_qc_zips = PRETRIMQC.qc_zip.map {id, zip -> zip}
