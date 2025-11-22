@@ -1,16 +1,18 @@
 nextflow.enable.dsl=2
 
 process indexing {
-    conda "bioconda::bwa-mem2=2.2.1 bioconda::samtools=1.16.1"
+    conda "bioconda::bwa-mem2=2.2.1 bioconda::samtools=1.16.1 bioconda::picard=2.27.5"
     input:
     path(reference)
     output:
     tuple path (reference), path ("*.{0123,amb,ann,bwt.2bit.64,pac}"), emit:align_index
     tuple path(reference), path("*fai"), emit: samtools_faidx
+    tuple path(reference), path("${reference.baseName}.dict"), emit: picard_dict
     script:
     """
     bwa-mem2 index ${reference}
     samtools faidx ${reference}
+    picard CreateSequenceDictionary R=${reference} O=${reference.baseName}.dict
     """
 }
 
@@ -62,6 +64,7 @@ workflow align {
     INDEX = indexing(params.reference)
     align_index = INDEX.align_index
     samtools_faidx = INDEX.samtools_faidx
+    picard_dict = INDEX.picard_dict
 
 
     alignment(ch_for_alignment,align_index)
@@ -74,4 +77,5 @@ workflow align {
     alignmentStats
     samtools_faidx
     align_sorted
+    picard_dict
 }
