@@ -40,7 +40,7 @@ workflow {
     pairs12 = channel.fromFilePairs("$params.inputFolder/*_{1,2}.fastq*")
     pairs = pairsR12.mix(pairsFR).mix(pairs12)
     def pairs_for_trimming = pairs
-    pairs.view()
+    // pairs.view()
 
     //Getting single ends
     allFiles = channel.fromPath("${params.inputFolder}/*")
@@ -84,7 +84,7 @@ workflow {
     // qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
     //Variant Calling
 
-    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict)
+    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict,REFERENCE.type)
 
     if (params.multiQC) {
         se_pretrimmed_qc_zips = PRETRIMQC.qc_zip.map {id, zip -> zip}

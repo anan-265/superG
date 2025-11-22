@@ -8,17 +8,18 @@ process freebayes {
 
     input:
     tuple val(id), path(bam), path(bai)
-    tuple path(ref), path("*fai"), path("${ref.baseName}.dict")
+    tuple path(ref), path(faidx)
+    path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.vcf"), emit: vcf
+    tuple val(id), path("${id}.germline.vcf"), emit: vcf
 
     script:
     """    
     freebayes \
         -f ${ref} \
         -p ${params.ploidy} \
-        ${bam} > ${id}.vcf
+        ${bam} > ${id}.germline.vcf
     """
 }
 
@@ -34,14 +35,14 @@ process mutect2 {
     path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.vcf"), emit: vcf
+    tuple val(id), path("${id}.somatic.eukaryote.vcf"), emit: vcf
 
     script:
     """
     gatk Mutect2 \
         -R ${ref} \
         -I ${bam} \
-        -O ${id}.vcf
+        -O ${id}.somatic.eukaryote.vcf
     """
 
 }
@@ -57,14 +58,14 @@ process lofreq {
     path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.vcf"), emit: vcf
+    tuple val(id), path("${id}.somatic.prokaryote.vcf"), emit: vcf
 
     script:
     """
     lofreq call-parallel \
         --pp-threads ${params.threads} \
         -f ${ref} \
-        -o ${id}.vcf \
+        -o ${id}.somatic.prokaryote.vcf \
         ${bam}
     """
 }
@@ -74,12 +75,30 @@ workflow variant_calling {
     ch_bams
     ch_faidx
     ch_picard_dict
+    type
 
     main:
-    // VCF = freebayes(ch_bams, ch_faidx)
-    // VCF = mutect2(ch_bams, ch_faidx, ch_picard_dict)
-    VCF = lofreq(ch_bams, ch_faidx, ch_picard_dict)
+    germVCF = freebayes(ch_bams, ch_faidx, ch_picard_dict)
+    germVariants = germVCF.vcf
+
+    ch_bams_with_type = ch_bams.combine(type)
+
+    ch_bams_with_type.branch {
+        // Condition 1: It's a bug
+        prokaryote: it[3] == 'prokaryote'
+        // Condition 2: It's a eukaryote
+        eukaryote:  it[3] == 'eukaryote'
+    }.set { routed_inputs }
+
+    ch_for_lofreq = routed_inputs.prokaryote.map { id, b, i, t -> [id, b, i] }
+    ch_for_mutect = routed_inputs.eukaryote.map  { id, b, i, t -> [id, b, i] }
+
+    somaticVCFlofreq = lofreq(ch_for_lofreq, ch_faidx, ch_picard_dict)
+    somaticVCFmutect2 = mutect2(ch_for_mutect, ch_faidx, ch_picard_dict)
+
+    somaticVariants = somaticVCFlofreq.vcf.mix(somaticVCFmutect2)
 
     emit:
-    vcf = VCF.vcf
+    germVariants
+    somaticVariants
 }
