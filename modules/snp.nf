@@ -8,7 +8,7 @@ process freebayes {
 
     input:
     tuple val(id), path(bam), path(bai)
-    tuple path(ref), path(faidx) 
+    tuple path(ref), path("*fai"), path("${ref.baseName}.dict")
 
     output:
     tuple val(id), path("${id}.vcf"), emit: vcf
@@ -31,13 +31,17 @@ process mutect2 {
     input:
     tuple val(id), path(bam), path(bai)
     tuple path(ref), path(faidx)
-    tuple path(ref), path(picard_dict)
+    path(picard_dict)
 
     output:
     tuple val(id), path("${id}.vcf"), emit: vcf
 
     script:
     """
+    gatk Mutect2 \
+        -R ${ref} \
+        -I ${bam} \
+        -O ${id}.vcf
     """
 
 }
@@ -49,7 +53,8 @@ workflow variant_calling {
     ch_picard_dict
 
     main:
-    VCF = freebayes(ch_bams, ch_faidx)
+    // VCF = freebayes(ch_bams, ch_faidx)
+    VCF = mutect2(ch_bams, ch_faidx, ch_picard_dict)
 
     emit:
     vcf = VCF.vcf
