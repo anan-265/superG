@@ -2,7 +2,7 @@ nextflow.enable.dsl=2
 
 process freebayes {
 
-    publishDir "$params.outputFolder/variants"
+    publishDir "$params.outputFolder/variants/germline"
     
     conda "bioconda::freebayes=1.3.6" 
 
@@ -22,10 +22,31 @@ process freebayes {
     """
 }
 
+process mutect2 {
+
+    publishDir "$params.outputFolder/variants/somatic_eukaryote"
+
+    conda "bioconda::gatk4=4.4.0.0"
+
+    input:
+    tuple val(id), path(bam), path(bai)
+    tuple path(ref), path(faidx)
+    tuple path(ref), path(picard_dict)
+
+    output:
+    tuple val(id), path("${id}.vcf"), emit: vcf
+
+    script:
+    """
+    """
+
+}
+
 workflow variant_calling {
     take:
     ch_bams
     ch_faidx
+    ch_picard_dict
 
     main:
     VCF = freebayes(ch_bams, ch_faidx)
