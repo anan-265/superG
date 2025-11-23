@@ -752,5 +752,6 @@ workflow trimming {
     ch_for_alignment
     ch_se_trimmed_for_qc
     ch_pe_trimmed_for_qc
+    ch_pe_ids = peTrimming.out.map { id, r1, r2 -> [id] }
 
 }

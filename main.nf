@@ -30,6 +30,7 @@ include {trimming} from './modules/trimming.nf'
 include {align} from './modules/alignment.nf'
 include {variant_calling} from './modules/snp.nf'
 include {get_species} from './modules/reference.nf'
+include {get_structure_variants} from './modules/structureVariants.nf'
 
 //Workflow declaration
 workflow {
@@ -85,6 +86,8 @@ workflow {
     //Variant Calling
 
     VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict,REFERENCE.type, REFERENCE.ref_seq, REFERENCE.ref_gff)
+
+    SV = get_structure_variants(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict, TRIM.ch_pe_ids)
 
     if (params.multiQC) {
         se_pretrimmed_qc_zips = PRETRIMQC.qc_zip.map {id, zip -> zip}

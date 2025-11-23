@@ -42,16 +42,18 @@ process alignment {
 
 process sort_bam {
 
-    conda "bioconda::samtools=1.16.1"
+    conda "bioconda::samtools=1.16.1 bioconda::picard=2.27.5"
 
     input:
     tuple val(id), path(bam)
     output:
     tuple val(id), path("${id}.sorted.bam"), path("${id}.sorted.bam.bai"), emit: align_sorted
-    path "${id}.stats.txt", emit: align_stats
+    path "${id}.{stats,dup_metrics}.txt", emit: align_stats
     script:
     """
-    samtools sort -@ ${params.threads} -o ${id}.sorted.bam ${bam}
+    samtools sort -@ ${params.threads} -o ${id}.temp.bam ${bam}
+
+    picard MarkDuplicates I=${id}.temp.bam O=${id}.sorted.bam M=${id}.dup_metrics.txt ASSUME_SORTED=true REMOVE_DUPLICATES=false
 
     samtools index ${id}.sorted.bam
 
