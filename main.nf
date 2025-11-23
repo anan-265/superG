@@ -52,7 +52,7 @@ workflow {
     
     REFERENCE = get_species()
     refSeq = REFERENCE.ref_seq
-    refGTF = REFERENCE.ref_gtf
+    refgff = REFERENCE.ref_gff
     
     //QC before Trimming
     PRETRIMQC = rawQC(singles,pairs)    
@@ -84,7 +84,7 @@ workflow {
     // qc_zipPETrimmed = PEQCTrimmed.qc_zipPE.map { id, file1, file2 -> [ id, [file1, file2] ]}
     //Variant Calling
 
-    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict,REFERENCE.type)
+    VARIANTS = variant_calling(ALIGN.align_sorted, ALIGN.samtools_faidx, ALIGN.picard_dict,REFERENCE.type, REFERENCE.ref_seq, REFERENCE.ref_gff)
 
     if (params.multiQC) {
         se_pretrimmed_qc_zips = PRETRIMQC.qc_zip.map {id, zip -> zip}

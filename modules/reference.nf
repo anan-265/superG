@@ -11,8 +11,9 @@ process get_reference {
     output:
     
     path("reference.fasta"), emit: ref_seq
-    path("annotation.gtf"), emit: ref_gtf
+    path("annotation.gff"), emit: ref_gff
     env(DETECTED_TYPE), emit: type
+    env(ACCESSION), emit: accession
 
     script:
     """
@@ -38,28 +39,26 @@ process get_reference {
 
     
     echo "Downloading Reference Genome for ${species_name}..."
-    
-    datasets download genome taxon "${species_name}" \
-        --reference \
-        --include genome,gtf \
-        --filename download.zip
+    ACCESSION=\$(datasets summary genome taxon "${species_name}" --reference --assembly-source RefSeq | jq -r '.reports | sort_by(.accession) | .[0].accession')
+    datasets download genome accession "\${ACCESSION}" --include genome,gff3,cds,protein --filename download.zip
 
     unzip download.zip
 
     
-    find ncbi_dataset/data -name "*_genomic.fna" -exec mv {} reference.fasta \\;
-    find ncbi_dataset/data -name "*.gtf" -exec mv {} annotation.gtf \\;
+    find ncbi_dataset/data -name "*_genomic.fna" ! -name "*_cds_from_*" ! -name "*_rna_from_*" -exec mv {} reference.fasta \\;
+    find ncbi_dataset/data -name "*.gff" -exec mv {} annotation.gff \\;
+
+
     """
 }
 
 workflow get_species{
     main:
     REF = get_reference(params.species)
-    ref_seq = REF.ref_seq
-    ref_gtf = REF.ref_gtf
-    type = REF.type
+    println("Accession ID chosen:")
+    REF.accession.view()
     emit:
-    ref_seq
-    ref_gtf
-    type
+    ref_seq = REF.ref_seq
+    ref_gff = REF.ref_gff
+    type = REF.type
 }

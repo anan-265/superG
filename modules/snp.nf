@@ -70,12 +70,39 @@ process lofreq {
     """
 }
 
+process snpeff_db {
+    conda "bioconda::snpeff=5.3"
+
+    input:
+    path(fasta)
+    path(gff)
+
+    output:
+    path ("data"), emit: snpeff_db_dir
+    script:
+    """
+    mkdir -p data
+    mkdir -p data/custom_genome
+
+    ln -s \$(realpath ${fasta}) data/custom_genome/sequences.fa
+    ln -s \$(realpath ${gff}) data/custom_genome/genes.gff
+    
+
+    echo "data.dir = ./data" > snpeff.config
+    echo "custom_genome.genome : Custom Genome" >> snpeff.config
+
+    snpEff build -gff3 -noCheckCds -noCheckProtein -c snpeff.config -v custom_genome
+    """
+}
+
 workflow variant_calling {
     take:
     ch_bams
     ch_faidx
     ch_picard_dict
     type
+    ref_seq
+    ref_gff
 
     main:
     germVCF = freebayes(ch_bams, ch_faidx, ch_picard_dict)
@@ -97,6 +124,8 @@ workflow variant_calling {
     somaticVCFmutect2 = mutect2(ch_for_mutect, ch_faidx, ch_picard_dict)
 
     somaticVariants = somaticVCFlofreq.vcf.mix(somaticVCFmutect2)
+
+    SNPDB = snpeff_db(ref_seq, ref_gff)
 
     emit:
     germVariants
