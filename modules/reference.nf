@@ -3,7 +3,7 @@ nextflow.enable.dsl=2
 
 process get_reference {
 
-    conda "conda-forge::ncbi-datasets-cli"
+    conda "conda-forge::ncbi-datasets-cli conda-forge::jq"
 
     input:
     val species_name

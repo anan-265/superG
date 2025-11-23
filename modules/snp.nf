@@ -12,7 +12,7 @@ process freebayes {
     path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.germline.vcf"), emit: vcf
+    tuple val(id), path("${id}.germline.vcf"), val("germline"), emit: vcf
 
     script:
     """    
@@ -35,7 +35,7 @@ process mutect2 {
     path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.somatic.eukaryote.vcf"), emit: vcf
+    tuple val(id), path("${id}.somatic.eukaryote.vcf"), val("somatic"), emit: vcf
 
     script:
     """
@@ -58,7 +58,7 @@ process lofreq {
     path(picard_dict)
 
     output:
-    tuple val(id), path("${id}.somatic.prokaryote.vcf"), emit: vcf
+    tuple val(id), path("${id}.somatic.prokaryote.vcf"), val("somatic"), emit: vcf
 
     script:
     """
@@ -95,6 +95,32 @@ process snpeff_db {
     """
 }
 
+process annotateVariants {
+    conda "bioconda::snpeff=5.3"
+
+    publishDir "${params.outputFolder}/variants/${type}", mode: 'copy'
+
+    input:
+    tuple val(id), path (vcf), val(type)
+    path(data)
+
+    output:
+    tuple val(id), path("*annotated.vcf"), path ("${id}.${type}.snpeff.html"), emit: annotated_variants
+    script:
+    """
+    echo "data.dir = ./data" > snpeff.config
+    echo "custom_genome.genome : Custom Genome" >> snpeff.config
+
+    snpEff ann \
+        -c snpeff.config \
+        -v \
+        custom_genome \
+        ${vcf} > ${id}.${type}.annotated.vcf \
+        -s ${id}.${type}.snpeff.html
+    """
+
+}
+
 workflow variant_calling {
     take:
     ch_bams
@@ -125,7 +151,15 @@ workflow variant_calling {
 
     somaticVariants = somaticVCFlofreq.vcf.mix(somaticVCFmutect2)
 
+    allVariants = germVariants.mix(somaticVariants)
+
+
+
     SNPDB = snpeff_db(ref_seq, ref_gff)
+
+    // germlineAnnotated = annotateGermline(germVariants, SNPDB.snpeff_db_dir)
+
+    ANNOTATED = annotateVariants(allVariants, SNPDB.snpeff_db_dir)
 
     emit:
     germVariants
