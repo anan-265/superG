@@ -25,6 +25,42 @@ process call_sv{
     """
 }
 
+process visualise_sv {
+    publishDir "$params.outputFolder/structural_variants", mode: 'copy'
+
+    conda "bioconda::bcftools=1.16 conda-forge::r-base=4.2 conda-forge::r-circlize=0.4.15"
+
+    input:
+    tuple val(id), path(vcf)
+    tuple path(ref), path(fai)
+
+    output:
+    path("${id}.sv.bed"), emit: bed
+    path("${id}.circos.svg"), emit: plot
+    script:
+    """
+
+    bcftools query -f '%CHROM\\t%POS\\t%INFO/END\\t%INFO/SVTYPE\\n' -i 'FILTER="PASS"' ${vcf} > ${id}.sv.bed
+
+    cut -f 1,2 ${fai} > genome.lengths.txt
+
+    Rscript -e "
+
+    library(circlize);
+
+    if (file.info('${id}.sv.bed')\\\$size == 0) {
+        svg('${id}.circos.svg', width=10, height=10)
+        plot(1, type='n', axes=FALSE, xlab='', ylab='')
+        text(1, 1, 'No Structural Variants Found', cex=2)
+        dev.off()
+        quit()
+    }
+
+    
+    "
+    """
+}
+
 workflow get_structure_variants {
     take:
     bam
@@ -35,6 +71,7 @@ workflow get_structure_variants {
     main:
     ch_pe_bams_only = bam.join(ch_pe_ids)
     SV = call_sv(ch_pe_bams_only, faidx, picard_dict)
+    SV_viz = visualise_sv(SV.sv, faidx)
     emit:
     sv = SV.sv
 }
