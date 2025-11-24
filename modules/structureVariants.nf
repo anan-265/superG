@@ -67,7 +67,33 @@ process visualise_sv {
     )
 
     sv_data <- (read.table('${id}.sv.bed', header=FALSE))
-       
+
+    svg('${id}.circos.svg', width=10, height=10)
+
+    circos.par('track.height' = 0.1)
+    circos.initializeWithIdeogram(cytoband, plotType = c('labels', 'axis', 'ideogram'))
+
+
+    colnames(sv_data) <- c('chr', 'start', 'end', 'type')
+        
+    col_fun = function(type) {
+        ifelse(type == 'DEL', '#E41A1C',
+        ifelse(type == 'DUP', '#4DAF4A',
+        ifelse(type == 'INV', '#377EB8', 
+        '#FF7F00')))
+    }
+    circos.genomicTrack(sv_data, ylim = c(0, 1), panel.fun = function(region, value, ...) {
+        circos.genomicRect(region, value, 
+            ytop = 1, ybottom = 0,
+            col = col_fun(value[[1]]), 
+            border = NA, opacity = 0.6)
+    })
+    legend('bottomleft', 
+        legend = c('Deletion', 'Duplication', 'Inversion', 'Insertion'),
+        fill = c('#E41A1C', '#4DAF4A', '#377EB8', '#FF7F00'),
+        title = 'SV Type')
+        
+    dev.off()    
     "
     """
 }
