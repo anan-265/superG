@@ -56,7 +56,18 @@ process visualise_sv {
         quit()
     }
 
-    
+    genome_df <- read.table('genome.lengths.txt', header=FALSE)
+
+    cytoband  <- data.frame(
+        V1 = genome_df\\\$V1, 
+        V2 = rep(0, nrow(genome_df)), 
+        V3 = genome_df\\\$V2, 
+        V4 = genome_df\\\$V1, 
+        V5 = 'gneg'
+    )
+
+    sv_data <- (read.table('${id}.sv.bed', header=FALSE))
+       
     "
     """
 }
