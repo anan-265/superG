@@ -12,17 +12,19 @@ process cnv_call {
     path("${id}.cnv_calls.txt")
     script:
     """
-    echo "[general]" > config.txt
-    echo "chrLenFile=${fai}" >> config.txt
-    echo "ploidy=${ploidy}" >> config.txt
-    echo "window=1000" >> config.txt
-    echo "printNA=FALSE" >> config.txt
+    generate_config() {
+        local WIN=\$1
+        echo "[general]" > config.txt
+        echo "chrLenFile=${fai}" >> config.txt
+        echo "ploidy=${ploidy}" >> config.txt
+        echo "window=\$WIN" >> config.txt
+        echo "printNA=FALSE" >> config.txt
 
-    echo "[sample]" >> config.txt
-    echo "mateFile=${bam}" >> config.txt
-    echo "inputFormat=BAM" >> config.txt
-    echo "mateOrientation=${SEPEFlag}" >> config.txt
-
+        echo "[sample]" >> config.txt
+        echo "mateFile=${bam}" >> config.txt
+        echo "inputFormat=BAM" >> config.txt
+        echo "mateOrientation=${SEPEFlag}" >> config.txt
+    }
     cat config.txt
     """
 }
